@@ -14,6 +14,7 @@ from rich.table import Table
 
 from mcp_agent.llm.provider_key_manager import API_KEY_HINT_TEXT, ProviderKeyManager
 from mcp_agent.llm.provider_types import Provider
+from mcp_agent.utils.yaml_env_resolver import resolve_env_vars
 
 app = typer.Typer(
     help="Check and diagnose FastAgent configuration",
@@ -62,6 +63,8 @@ def get_secrets_summary(secrets_path: Optional[Path]) -> dict:
     try:
         with open(secrets_path, "r") as f:
             secrets = yaml.safe_load(f)
+            # Resolve environment variables in secrets
+            secrets = resolve_env_vars(secrets)
 
         # Mark as successfully parsed
         result["status"] = "parsed"
@@ -177,6 +180,8 @@ def get_config_summary(config_path: Optional[Path]) -> dict:
     try:
         with open(config_path, "r") as f:
             config = yaml.safe_load(f)
+            # Resolve environment variables in config
+            config = resolve_env_vars(config)
 
         # Mark as successfully parsed
         result["status"] = "parsed"

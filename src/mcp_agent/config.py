@@ -11,6 +11,8 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 from pydantic import BaseModel, ConfigDict, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from mcp_agent.utils.yaml_env_resolver import resolve_env_vars
+
 
 class MCPServerAuthSettings(BaseModel):
     """Represents authentication configuration for a server."""
@@ -468,36 +470,6 @@ _settings: Settings | None = None
 
 def get_settings(config_path: str | None = None) -> Settings:
     """Get settings instance, automatically loading from config file if available."""
-
-    def resolve_env_vars(config_item: Any) -> Any:
-        """Recursively resolve environment variables in config data."""
-        if isinstance(config_item, dict):
-            return {k: resolve_env_vars(v) for k, v in config_item.items()}
-        elif isinstance(config_item, list):
-            return [resolve_env_vars(i) for i in config_item]
-        elif isinstance(config_item, str):
-            # Regex to find ${ENV_VAR} or ${ENV_VAR:default_value}
-            pattern = re.compile(r"\$\{([^}]+)\}")
-
-            def replace_match(match: re.Match) -> str:
-                var_name_with_default = match.group(1)
-                if ":" in var_name_with_default:
-                    var_name, default_value = var_name_with_default.split(":", 1)
-                    return os.getenv(var_name, default_value)
-                else:
-                    var_name = var_name_with_default
-                    env_value = os.getenv(var_name)
-                    if env_value is None:
-                        # Optionally, raise an error or return the placeholder if the env var is not set
-                        # For now, returning the placeholder to avoid breaking if not set and no default
-                        # print(f"Warning: Environment variable {var_name} not set and no default provided.")
-                        return match.group(0)
-                    return env_value
-
-            # Replace all occurrences
-            resolved_value = pattern.sub(replace_match, config_item)
-            return resolved_value
-        return config_item
 
     def deep_merge(base: dict, update: dict) -> dict:
         """Recursively merge two dictionaries, preserving nested structures."""
